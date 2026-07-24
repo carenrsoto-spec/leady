@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Software Sorter Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e1e2f, #2a2a40);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 800px;
+            height: 600px;
+            background: #141423;
+            border: 4px solid #4e54c8;
+            border-radius: 12px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        #ui-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .falling-item {
+            position: absolute;
+            padding: 10px 18px;
+            background: #8f94fb;
+            color: #141423;
+            font-weight: bold;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            white-space: nowrap;
+            z-index: 5;
+            font-size: 16px;
+        }
+
+        #buckets-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            display: flex;
+        }
+
+        .bucket {
+            flex: 1;
+            border-top: 4px solid;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+            padding: 5px;
+            transition: background 0.2s;
+        }
+
+        #bucket-system {
+            border-color: #4facfe;
+            background: rgba(79, 172, 254, 0.15);
+            color: #4facfe;
+        }
+
+        #bucket-app {
+            border-color: #00f2fe;
+            background: rgba(0, 242, 254, 0.15);
+            color: #00f2fe;
+        }
+
+        #bucket-specialized {
+            border-color: #ff0844;
+            background: rgba(255, 8, 68, 0.15);
+            color: #ff0844;
+        }
+
+        #player-catcher {
+            position: absolute;
+            bottom: 95px;
+            width: 266px; /* Exactly 1/3 of screen width */
+            height: 12px;
+            background: #fff;
+            border-radius: 6px;
+            box-shadow: 0 0 15px #fff;
+            transition: left 0.1s ease-out;
+        }
+
+        /* Start/Overlay Screens */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(20, 20, 35, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .overlay h1 {
+            font-size: 42px;
+            margin-bottom: 15px;
+            color: #8f94fb;
+        }
+
+        .overlay p {
+            font-size: 18px;
+            margin-bottom: 25px;
+            max-width: 600px;
+            line-height: 1.5;
+            color: #ccc;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(45deg, #4e54c8, #8f94fb);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(78, 84, 200, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(78, 84, 200, 0.6);
+        }
+
+        /* Mobile / On-screen Controls */
+        #controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .ctrl-btn {
+            padding: 10px 25px;
+            font-size: 18px;
+            background: #2a2a40;
+            border: 2px solid #4e54c8;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="ui-bar">
+            <span id="score-text">Score: 0</span>
+            <span id="lives-text">Lives: ❤️❤️❤️</span>
+        </div>
+
+        <div id="player-catcher"></div>
+
+        <div id="buckets-container">
+            <div class="bucket" id="bucket-system">
+                1. SYSTEM SOFTWARE<br><small>(OS, Drivers, Firmware, Language Processors)</small>
+            </div>
+            <div class="bucket" id="bucket-app">
+                2. APPLICATION SOFTWARE<br><small>(Desktop, Mobile, Web, Enterprise, SaaS)</small>
+            </div>
+            <div class="bucket" id="bucket-specialized">
+                3. SPECIALIZED SOFTWARE<br><small>(Programming, DBMS, Embedded, AI, Simulation)</small>
+            </div>
+        </div>
+
+        <div id="start-screen" class="overlay">
+            <h1>Software Category Catch!</h1>
+            <p>Catch falling software items in the correct category based on Chapter III: Software!</p>
+            <p>Use <strong>LEFT / RIGHT Arrow Keys</strong> or <strong>A / D</strong> to switch lanes.</p>
+            <button class="btn" onclick="startGame()">Start Game</button>
+        </div>
+
+        <div id="game-over-screen" class="overlay" style="display: none;">
+            <h1 style="color: #ff0844;">Game Over</h1>
+            <p id="final-score">Your Final Score: 0</p>
+            <button class="btn" onclick="startGame()">Play Again</button>
+        </div>
+    </div>
+
+    <div id="controls">
+        <button class="ctrl-btn" onclick="moveLeft()">◀ Move Left</button>
+        <button class="ctrl-btn" onclick="moveRight()">Move Right ▶</button>
+    </div>
+
+    <script>
+        // Data derived directly from Chapter III PDF [cite: 183, 188, 192]
+        const itemsData = [
+            // System Software [cite: 183, 244-263]
+            { name: "Windows / macOS", category: 0 },
+            { name: "Device Drivers (Printer Driver)", category: 0 },
+            { name: "Firmware (Router/Camera)", category: 0 },
+            { name: "Language Processors (Compilers)", category: 0 },
+            { name: "Linux / Android OS", category: 0 },
+
+            // Application Software [cite: 188, 272-303]
+            { name: "Microsoft Word / Excel", category: 1 },
+            { name: "Instagram / WhatsApp", category: 1 },
+            { name: "Google Docs", category: 1 },
+            { name: "Enterprise CRM / ERP", category: 1 },
+            { name: "Cloud SaaS (Slack / Office 365)", category: 1 },
+            { name: "Adobe Photoshop", category: 1 },
+
+            // Specialized Software [cite: 192, 315-343]
+            { name: "VS Code / IntelliJ (IDEs)", category: 2 },
+            { name: "MySQL / Oracle (DBMS)", category: 2 },
+            { name: "Washing Machine Embedded Code", category: 2 },
+            { name: "AI / Machine Learning Software", category: 2 },
+            { name: "Flight Simulation Software", category: 2 }
+        ];
+
+        let currentLane = 1; // 0: Left (System), 1: Middle (App), 2: Right (Specialized)
+        let score = 0;
+        let lives = 3;
+        let gameActive = false;
+        let activeItem = null;
+        let fallAnimation = null;
+        let fallSpeed = 3;
+
+        const catcher = document.getElementById('player-catcher');
+        const scoreText = document.getElementById('score-text');
+        const livesText = document.getElementById('lives-text');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreText = document.getElementById('final-score');
+
+        // Align catcher to default position
+        updateCatcherPosition();
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                moveLeft();
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                moveRight();
+            }
+        });
+
+        function moveLeft() {
+            if (currentLane > 0) {
+                currentLane--;
+                updateCatcherPosition();
+            }
+        }
+
+        function moveRight() {
+            if (currentLane < 2) {
+                currentLane++;
+                updateCatcherPosition();
+            }
+        }
+
+        function updateCatcherPosition() {
+            const positions = [0, 266, 533]; // Lane X positions in pixels
+            catcher.style.left = positions[currentLane] + 'px';
+        }
+
+        function startGame() {
+            score = 0;
+            lives = 3;
+            fallSpeed = 3;
+            gameActive = true;
+            
+            scoreText.innerText = "Score: " + score;
+            livesText.innerText = "Lives: " + "❤️".repeat(lives);
+            
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+
+            if (activeItem) activeItem.remove();
+            
+            spawnNextItem();
+        }
+
+        function spawnNextItem() {
+            if (!gameActive) return;
+
+            // Pick a random software item from our PDF dataset
+            const randomData = itemsData[Math.floor(Math.random() * itemsData.length)];
+            
+            // Randomly choose start lane (0, 1, or 2)
+            const targetLane = Math.floor(Math.random() * 3);
+            const laneXPositions = [133, 400, 666]; // Centered coordinates for 3 lanes
+
+            const itemElem = document.createElement('div');
+            itemElem.className = 'falling-item';
+            itemElem.innerText = randomData.name;
+            itemElem.dataset.category = randomData.category;
+            itemElem.style.top = '60px';
+            
+            document.getElementById('game-container').appendChild(itemElem);
+            
+            // Center element horizontally over chosen lane
+            itemElem.style.left = (laneXPositions[targetLane] - (itemElem.offsetWidth / 2)) + 'px';
+            itemElem.dataset.lane = targetLane;
+
+            activeItem = itemElem;
+            animateFall(itemElem);
+        }
+
+        function animateFall(item) {
+            let currentY = 60;
+
+            function step() {
+                if (!gameActive) return;
+
+                currentY += fallSpeed;
+                item.style.top = currentY + 'px';
+
+                // Check collision near catcher height (approx Y = 480)
+                if (currentY >= 470) {
+                    checkCatch(item);
+                    return;
+                }
+
+                fallAnimation = requestAnimationFrame(step);
+            }
+
+            fallAnimation = requestAnimationFrame(step);
+        }
+
+        function checkCatch(item) {
+            const itemLane = parseInt(item.dataset.lane);
+            const itemCategory = parseInt(item.dataset.category);
+
+            // Correct lane & catcher aligned!
+            if (currentLane === itemLane) {
+                if (itemLane === itemCategory) {
+                    // Correct Bucket!
+                    score += 10;
+                    fallSpeed += 0.2; // Slightly increase difficulty
+                    scoreText.innerText = "Score: " + score;
+                } else {
+                    // Wrong Bucket!
+                    takeDamage();
+                }
+            } else {
+                // Missed the catcher completely
+                takeDamage();
+            }
+
+            item.remove();
+            if (gameActive) {
+                setTimeout(spawnNextItem, 300);
+            }
+        }
+
+        function takeDamage() {
+            lives--;
+            livesText.innerText = "Lives: " + "❤️".repeat(lives);
+
+            if (lives <= 0) {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            gameActive = false;
+            cancelAnimationFrame(fallAnimation);
+            finalScoreText.innerText = "Your Final Score: " + score;
+            gameOverScreen.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
